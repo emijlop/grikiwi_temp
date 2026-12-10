@@ -6,58 +6,236 @@
 <title>GrokiWiki · Connotation-frames pipeline</title>
 <style>
   :root {
-    --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e4e8; --bg: #fafafa; --card: #fff;
-    --c1: #e8f0fe; --c2: #fdeee6; --c3: #e7f6ec; --c4: #f3ecfb; --c5: #fff6d9; --c6: #e6f5f7;
-    --b1: #3b6fd8; --b2: #d2693a; --b3: #2f8f57; --b4: #7a4fc2; --b5: #b38800; --b6: #1f8a99;
+    --ink: #1f1414; --muted: #6e5c5c; --line: #f0dcda; --soft: #fdf3f2; --red: #b91c1c; --deep: #7f1d1d;
+    --b1: #7f1d1d; --b2: #991b1b; --b3: #b91c1c; --b4: #be123c; --b5: #dc2626; --b6: #e45a5a;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-         color: var(--ink); background: var(--bg); }
-  main { max-width: 960px; margin: 0 auto; padding: 48px 24px 72px; }
-  h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.2rem; margin: 44px 0 14px; }
-  .lead { color: var(--muted); margin: 0 0 22px; max-width: 680px; }
-  .note { background: #fff8e6; border: 1px solid #f1dfae; border-radius: 10px;
-          padding: 12px 16px; font-size: .93rem; }
-  .chart { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-           padding: 20px; overflow-x: auto; text-align: center; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #fff; color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header.top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(255,255,255,.95);
+               backdrop-filter: blur(6px); z-index: 10; }
+  nav { max-width: 1100px; margin: 0 auto; padding: 10px 24px; display: flex; gap: 20px; flex-wrap: wrap; font-size: .9rem; }
+  nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
+  nav a:hover { color: var(--red); }
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; color: var(--deep); letter-spacing: -0.01em; }
+  h2 { font-size: 1.35rem; margin: 56px 0 14px; color: var(--deep); padding-bottom: 6px; border-bottom: 2px solid var(--line); scroll-margin-top: 70px; }
+  h3 { font-size: 1.05rem; margin: 26px 0 8px; color: var(--red); }
+  .lead { color: var(--muted); margin: 0 0 20px; max-width: 720px; }
+  .note { background: var(--soft); border-left: 4px solid var(--red); border-radius: 8px; padding: 12px 16px; font-size: .94rem; }
+  a { color: var(--red); }
+  .chart { border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow-x: auto; text-align: center; }
   .hint { color: var(--muted); font-size: .85rem; margin-top: 8px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-          padding: 16px 18px; border-top: 5px solid var(--accent); display: flex; flex-direction: column; }
-  .card .num { font-size: .8rem; font-weight: 700; color: var(--accent); }
-  .card h3 { margin: 2px 0 6px; font-size: 1.05rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; border-top: 5px solid var(--accent);
+          display: flex; flex-direction: column; }
+  .card .num { font-size: .78rem; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+  .card h3 { margin: 2px 0 6px; font-size: 1.05rem; color: var(--ink); }
   .card p { margin: 0 0 12px; color: var(--muted); font-size: .92rem; flex: 1; }
-  .card .links a { font-size: .88rem; margin-right: 14px; color: var(--accent); font-weight: 600;
-                   text-decoration: none; }
+  .card .links a { font-size: .88rem; margin-right: 14px; color: var(--accent); font-weight: 600; text-decoration: none; }
   .card .links a:hover { text-decoration: underline; }
-  ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 6px; }
-  code { background: #f0f0f3; padding: 1px 5px; border-radius: 4px; font-size: .9em; }
-  footer { color: var(--muted); font-size: .85rem; margin-top: 48px; }
+  .rq { counter-reset: rq; list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .rq li { background: var(--soft); border-radius: 12px; padding: 14px 16px 14px 52px; position: relative; }
+  .rq li::before { counter-increment: rq; content: counter(rq); position: absolute; left: 16px; top: 12px;
+                   width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff;
+                   font-weight: 700; font-size: .9rem; display: grid; place-items: center; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  thead th { background: #fbe7e5; color: var(--deep); font-weight: 700; }
+  tbody tr:nth-child(even) td { background: #fffafa; }
+  tbody td:first-child { font-weight: 600; color: var(--deep); white-space: nowrap; }
+  #papers td:first-child { white-space: normal; width: 150px; }
+  #papers td:not(:first-child), #papers th:not(:first-child) { width: 42%; }
+  #steps td:first-child { width: 180px; }
+  #steps td:last-child { width: 220px; color: var(--muted); }
+  .prose p, .prose li { max-width: 780px; }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: .88em; }
+  ol.plain li { margin-bottom: 6px; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; }
+  @media (max-width: 700px) { .rq { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
+<header class="top"><nav>
+  <a href="#questions">Questions</a><a href="#pipeline">Pipeline</a><a href="#notebooks">Notebooks</a>
+  <a href="#plain">In plain words</a><a href="#papers-sec">Papers</a><a href="#steps-sec">Adaptation</a>
+  <a href="#bottom">Bottom line</a><a href="#resources">Resources</a>
+</nav></header>
 <main>
   <h1>GrokiWiki · Connotation-frames pipeline</h1>
-  <p class="lead">How to measure gender bias in politicians' articles on Wikipedia and Grokipedia, and check whether it appears more in LLM-generated text. Each box below links to a short notebook.</p>
+  <p class="lead">How to measure gender bias in politicians' articles on Wikipedia and Grokipedia, and whether it appears more often in LLM-generated text, by adapting connotation frames to encyclopedic articles.</p>
 
-  <p class="note"><strong>Note:</strong> the notebooks run on dummy data and are meant to show the process. The Riveter package had installation problems, so the approach is not yet tested on the real dataset. That's planned for January.</p>
+  <p class="note"><strong>Disclaimer:</strong> I tried to run the <strong>Riveter</strong> package (connotation frames on top of spaCy) to test these ideas on our data, but it had a lot of trouble loading: outdated dependencies, and my work laptop blocks the compilation it needs. So this is a <strong>proposal</strong>, not yet tested with a script. The notebooks run on dummy data to show the process. I plan to run everything on the real dataset in <strong>January</strong> and update this page.</p>
 
-  <h2>The pipeline</h2>
-  <div class="chart"><pre class="mermaid" id="flow"></pre></div>
-  <p class="hint">Each group is one notebook. Click a box to open it in Colab.</p>
-
-  <h2>Notebooks</h2>
-  <div class="cards" id="cards"></div>
-
-  <h2>Two research questions</h2>
-  <ol class="steps">
+  <h2 id="questions">Research questions</h2>
+  <ol class="rq">
     <li>Are women politicians portrayed with <strong>less power, agency or warmth</strong> than men in the articles themselves?</li>
     <li>Is that gap <strong>bigger in LLM-generated</strong> sentences than in human-written ones?</li>
   </ol>
 
-  <h2>Run with your own data</h2>
-  <ol class="steps">
+  <h2 id="pipeline">The pipeline</h2>
+  <div class="chart"><pre class="mermaid" id="flow"></pre></div>
+  <p class="hint">Each group is one notebook. Click a box to open it in Colab.</p>
+
+  <h2 id="notebooks">Notebooks</h2>
+  <div class="cards" id="cards"></div>
+
+  <h2 id="plain">How it works, in plain words</h2>
+  <div class="prose"><p>Connotation frames come from news and film scripts, where someone <em>does</em> something to someone else. Encyclopedia articles read differently. They are calm, often passive ("he was elected", "she was appointed"), and use career verbs that the existing word lists barely contain. So instead of looking verbs up in a fixed list, we would <strong>teach a model to read each verb in its sentence</strong>.</p>
+<p>First, we find every sentence that mentions a politician, whether as the one acting or the one acted on. A small, balanced sample of these sentences goes to human annotators. They answer simple questions about that person: <em>How much power do they have here? How much agency? Does the writer seem to like them?</em> We train a lightweight classifier on those answers, together with Park et al.'s existing labels, and check it on sentences it hasn't seen. Only when it performs reasonably do we let it score the whole corpus.</p>
+<p>Two labels make the gender question possible. Each politician gets a <strong>gender</strong>, and each sentence gets an <strong>origin</strong>. Some Grokipedia sentences are close copies of Wikipedia; others were newly written by Grok. By lining up the two versions of each article, we can tell which is which.</p>
+<p>Then we ask two questions. First, are women politicians given less power, less agency or a colder tone than men in the articles themselves? Second, is that gap bigger in the sentences an LLM wrote? Because the same politicians appear on both platforms, each person can be compared with themselves, which keeps the comparison fair. Large gaps tell us <strong>where to read closely</strong>. They don't prove bias on their own.</p></div>
+
+  <h2 id="papers-sec">The two papers at a glance</h2>
+  <div class="table-wrap" id="papers"><table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Park et al. (2021)</strong><br><em>Multilingual Contextual Affective Analysis of LGBT People Portrayals in Wikipedia</em></th>
+<th><strong>Mendelsohn et al. (2020)</strong><br><em>A Framework for the Computational Linguistic Analysis of Dehumanization</em></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Full citation</strong></td>
+<td>Park, C. Y., Yan, X., Field, A., &amp; Tsvetkov, Y. (2021). Multilingual Contextual Affective Analysis of LGBT People Portrayals in Wikipedia. <em>Proceedings of the International AAAI Conference on Web and Social Media</em>, 15, 479–490. <a href="https://doi.org/10.1609/icwsm.v15i1.18077">https://doi.org/10.1609/icwsm.v15i1.18077</a></td>
+<td>Mendelsohn, J., Tsvetkov, Y., &amp; Jurafsky, D. (2020). A Framework for the Computational Linguistic Analysis of Dehumanization. <em>Frontiers in Artificial Intelligence</em>, 3. <a href="https://doi.org/10.3389/frai.2020.00055">https://doi.org/10.3389/frai.2020.00055</a></td>
+</tr>
+<tr>
+<td><strong>Research aim &amp; gap</strong></td>
+<td>• Extend <em>contextual</em> affective analysis to several languages, using a newly collected corpus and a multilingual model<br>• Goal: measure the <strong>power, agency and sentiment</strong> given to LGBT people in multilingual text<br>• Gap: earlier work was English-only and scored verbs <strong>out of context</strong></td>
+<td>• Build a computational framework for <strong>dehumanizing language</strong>, focused on lexical signals<br>• Bring together computational modelling, sociolinguistics and social-psychology research on dehumanization<br>• Capture both <strong>conscious and unconscious</strong> bias in text</td>
+</tr>
+<tr>
+<td><strong>Research questions</strong></td>
+<td>• Does context change a verb's connotation?<br>• Do translated lexicons work?<br>• Are LGBT people portrayed differently from matched controls, and does this vary across languages?</td>
+<td>• <strong>Main RQ:</strong> How can complex psychological dimensions (<em>negative evaluation</em> and <em>denial of agency</em>) be translated into explicit syntactic and lexical features using <strong>connotation frames</strong>?<br>• How do people and institutions use language to express their ideologies and attitudes towards social groups?<br>• How has NYT coverage of LGBTQ people changed over 30 years, and do the labels <em>gay</em> and <em>homosexual</em> differ?</td>
+</tr>
+<tr>
+<td><strong>Corpus</strong></td>
+<td><strong>Annotation corpus:</strong> News Crawl sentences per language → the <strong>300 most frequent transitive verbs</strong> × their <strong>3 most common subject–verb–object contexts</strong>, where the subject or object is a person. That makes 900 instances per language, each labelled by <strong>3 annotators</strong> (32,400 annotations in total).<br><br><strong>Analysis corpus:</strong> <strong>1,340 Wikipedia biographies</strong> of LGBT people plus a <strong>matched control</strong> for each: a non-LGBT person with similar characteristics. The matching isolates the effect of sexual orientation.</td>
+<td><strong>New York Times, 1986–2015</strong>, filtered for LGBTQ terms: <strong>93,977 paragraphs, 7.36 million tokens</strong>.<br><br>Main comparison: <strong><em>gay</em> vs. <em>homosexual</em></strong>, plus all LGBTQ terms together. <strong><em>American(s)</em></strong> serves as a comparison group expected to appear in more humanizing contexts.</td>
+</tr>
+<tr>
+<td><strong>Methods</strong></td>
+<td><strong>Dimensions</strong><br>• <em>Power</em>: does the subject have more, less or equal power than the object?<br>• <em>Agency</em>: does the subject have high, moderate or low agency?<br>• <em>Sentiment</em>: how does the writer feel about the subject, and about the object?<br><br><strong>Agent / theme:</strong> approximated as the grammatical subject and object.<br><strong>Labels:</strong> judgments mapped to −1 / 0 / +1 and averaged. A label counts as polar only if at least 2 of the 3 annotators agree.<br><br><strong>Classifier</strong><br>• Features: XLM contextual embedding of the verb in its sentence (last hidden layer)<br>• Model: logistic regression with class weighting<br>• Training: best results came from training on the target language plus the other languages<br><br><strong>Applying it to Wikipedia</strong><br>1. Score every sentence where the person's name or pronoun is the <strong>subject</strong> of a verb<br>2. Aggregate verb scores per person (following Field, Bhat &amp; Tsvetkov, 2019)<br>3. <strong>Diff score</strong>: LGBT person's score minus their control's score, averaged over all pairs</td>
+<td>Operationalizes <strong>4 components of dehumanization</strong>. <strong>Connotation frames (CF) are the core method</strong> for the first two.<br><br><strong>Connotation frames: the core</strong><br>• <strong><em>Perspective → negative evaluation</em></strong> (Rashkin et al., 2016 lexicon): extract <strong>subject–verb–object (SVO) tuples</strong> with <strong>spaCy dependency parsing</strong>, keeping tuples where a group label is the <strong>subject or the object</strong>. For each subject and object, keep the noun and its modifying adjectives. The lexicon then gives the <strong>writer's perspective</strong> towards the group in that role, and scores are averaged over all tuples.<br>• <strong><em>Agency → denial of agency</em></strong> (Sap et al., 2017 lexicon, ≈ 2,000 verbs): extract <strong>subject–verb pairs where the group label is the subject</strong>, then measure the <strong>proportion of high-agency vs. low-agency</strong> verb positions.<br><br><strong>Complementary methods (to triangulate the CF results)</strong><br>• <em>Paragraph-level valence</em>: average NRC VAD valence (0–1) of all words in paragraphs about the group<br>• <em>Embedding-neighbour valence and dominance</em>: word2vec trained on all years, plus one model per year initialized from it. One vector per group (e.g. <em>gay</em> + <em>gays</em>). Valence and dominance of the label's 500 nearest neighbours are scored with NRC VAD.<br>• <em>Moral disgust</em> and <em>vermin metaphor</em>: cosine distance between the label's vector and <strong>concept centroids</strong> for moral disgust (built from the Moral Foundations dictionary) and vermin</td>
+</tr>
+<tr>
+<td><strong>Findings</strong></td>
+<td>• A verb's label in isolation differs from its label in context in <strong>18–35%</strong> of cases, and translated labels lose even more information<br>• The classifier reaches only modest macro-F1 (<strong>≈ 0.41–0.55</strong>)<br>• Compared with controls, LGBT people are portrayed <strong>more positively in English</strong> and <strong>more negatively in Russian</strong> (significant on all dimensions in both), and mostly negatively in <strong>Spanish</strong> (only agency significant)</td>
+<td>• Overall, coverage became <strong>more humanizing</strong> from 1986 to 2015, with less negative evaluation and weaker links to moral disgust and vermin<br>• <strong><em>Homosexual</em> diverged from <em>gay</em></strong>: it was consistently more negative, more tied to disgust and vermin, and by several measures <strong>more dehumanizing after 2000</strong>. The label itself has become a signal of attitude.<br>• <strong>Agency</strong> (connotation frames) fell over time for all labels, most steeply for <em>homosexual</em>. <em>Gay</em> had more agency than <em>homosexual</em>. This result does <strong>not agree</strong> with the dominance measure, so the agency evidence is mixed.</td>
+</tr>
+<tr>
+<td><strong>Strengths</strong></td>
+<td>• Annotations are made on <strong>real sentences</strong>, and the authors show why that matters<br>• Same people across languages, plus <strong>matched controls</strong><br>• The model is used to <strong>flag</strong> articles for closer reading, not treated as an oracle</td>
+<td><strong>Connotation frames</strong><br>• <strong>Targeted directionality</strong>: picks out sentiment directed <em>at</em> the group (who does what to whom), not the general mood of the paragraph<br>• <strong>High interpretability</strong>: links concrete linguistic structures (SVO tuples) directly to social-psychology constructs (perspective, agency)<br>• <strong>Robust to topic shifts</strong>: less skewed than bag-of-words lexicons by emotional topics, e.g. hate-crime reports where the group is the victim, not the perpetrator<br><br><strong>Framework overall</strong><br>• <strong>Grounded in social-psychology theory</strong> (4 components of dehumanization)<br>• <strong>Triangulation</strong>: several independent measures per component, so conclusions don't rest on one metric<br>• Lexicon-based, so it's cheap to run<br>• <strong>30-year</strong> view, and the framework transfers to other groups</td>
+</tr>
+<tr>
+<td><strong>Limitations / risks</strong></td>
+<td>• Only the <strong>subject</strong> role is scored, so passive sentences and object mentions are largely ignored<br>• Annotated on <strong>news</strong> but applied to <strong>Wikipedia</strong> without validation on Wikipedia text<br>• Only <strong>transitive</strong> verbs were annotated<br>• Gender inferred from pronoun counts</td>
+<td><strong>Connotation frames</strong><br>• <strong>Viewpoint conflation</strong>: can't automatically separate the journalist's or editor's perspective from quoted sources or reported entities<br>• <strong>Static, type-level lexicon</strong>: the predefined verb lists ignore how a verb's sense changes with context and domain (the authors suggest contextual embeddings as a next step)<br>• <strong>Sparse data</strong>: relatively few SVO tuples contain a group label<br>• Agency is scored <strong>only when the group is the subject</strong><br><br><strong>Framework overall</strong><br>• Few <em>homosexual</em> mentions in later years make some trends noisy<br>• <strong>Lexicon bias</strong>: NRC VAD already rates LGBTQ terms as negative<br>• Dominance is only a <strong>proxy</strong> for agency<br>• One newspaper, two labels, Standard American English only</td>
+</tr>
+<tr>
+<td><strong>Relevance for GrokiWiki</strong></td>
+<td>1. <strong>Contextual classifier</strong> → covers verbs that aren't in any lexicon<br>2. <strong>Paired design</strong> → the same politician on Wikipedia vs. Grokipedia works like their LGBT-vs-control pairs</td>
+<td>1. <strong>Perspective frame = the writer's stance</strong> → a direct test of how <em>neutral</em> each encyclopedia's own voice is<br>2. <strong>Agency as a share of high-agency verbs</strong> → a simple per-politician metric<br>3. <strong>Triangulation</strong> → run several measures and trust the results where they agree<br>4. <strong>Labels matter</strong> (<em>gay</em> vs. <em>homosexual</em>) → compare <em>how</em> each platform names and describes the same politician</td>
+</tr>
+<tr>
+<td><strong>How to adapt the method</strong></td>
+<td>• Give <strong>any verb</strong> a score by replacing the lexicon lookup with a <strong>contextual classifier</strong><br>• Our articles are English-only, so an English encoder such as <strong>RoBERTa-base</strong> is a more modern and common choice than XLM<br><br><strong>Why?</strong><br>• The verb is represented <em>as used in the sentence</em>, so it can get different labels in different contexts<br>• Gives predictions for verbs missing from earlier data<br>• Logistic regression on top is cheap and easy to evaluate<br><br><strong>Which layer?</strong><br>The authors don't justify using XLM's last layer, so compare options: last layer vs. average of the last 4. RoBERTa-base has 12 layers: lower ones mostly encode the word itself, middle ones syntax and general meaning, top ones the most context. Treat the layer as a <strong>hyperparameter</strong> and let our data decide.</td>
+<td>• Keep <strong>perspective</strong> and <strong>agency</strong>, but score them with the contextual classifier (see left) instead of a fixed lexicon<br>• Compare scores <strong>by the politician's gender</strong>, and by whether a sentence was <strong>written by humans or generated by an LLM</strong><br>• Change the unit from a <strong>group label</strong> to a <strong>person</strong>: aggregate per politician, per platform<br>• Reuse the label idea as a second analysis: score the <strong>descriptors attached to each politician</strong> (adjectives, appositives such as "far-right activist") with NRC VAD</td>
+</tr>
+<tr>
+<td><strong>Adapting the verb list</strong></td>
+<td><strong>Annotate our own examples</strong><br>• New annotations, collected the way they did for news, fix the <strong>genre mismatch</strong><br>• Include <strong>passive</strong> sentences, and combine our data with theirs<br>• → Extract verbs and sample contexts <strong>from the GrokiWiki corpus</strong> itself</td>
+<td><strong>Check lexicon coverage first</strong><br>• Rashkin (≈ 900 verbs) and Sap (≈ 2,000 verbs): what share of the politician–verb tuples in GrokiWiki do they actually cover?<br>• Encyclopedic verbs (<em>serve, appoint, elect, sponsor, resign, criticize</em>) are probably under-represented, so frequent <strong>uncovered verbs go first</strong> into our annotation sample</td>
+</tr>
+</tbody>
+</table></div>
+
+  <h2 id="steps-sec">Adapting Park et al. (2021), step by step</h2>
+  <div class="table-wrap" id="steps"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Adaptation</th>
+<th>What it solves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Data processing</strong></td>
+<td>Extract verbs and sample contexts from the GrokiWiki corpus, with the <strong>politician as an argument</strong>. Include <strong>passive, intransitive and phrasal</strong> verbs. Count frequencies on the pooled corpus (both platforms) and <strong>stratify</strong> samples by platform, gender and voice.</td>
+<td>Coverage</td>
+</tr>
+<tr>
+<td><strong>2. Flag LLM-generated text</strong></td>
+<td>Mark each sentence as <strong>human-written</strong> or <strong>LLM-generated</strong>. Main signal: align every Grokipedia sentence with its Wikipedia pair (sentence-embedding similarity). A close match means <em>adapted from Wikipedia</em>; no match means <em>newly generated by Grok</em>. Wikipedia serves as the human baseline. Optionally, check it with an AI-text detector, or keep only text that existed before late 2022.</td>
+<td>Lets us ask whether gender bias appears <strong>more often in LLM-generated text</strong></td>
+</tr>
+<tr>
+<td><strong>3. Gender labels</strong></td>
+<td>Take each politician's gender from a structured source such as <strong>Wikidata</strong>, rather than inferring it from pronoun counts.</td>
+<td>Gender as the variable of interest (fixes a Park et al. limitation)</td>
+</tr>
+<tr>
+<td><strong>4. Frame adoption</strong></td>
+<td>Ask <strong>entity-centred</strong> annotation questions ("How much power / agency does <em>this person</em> have here?" "How does the text portray <em>this person</em>?") instead of subject-vs-object questions.</td>
+<td>Passive voice and object mentions</td>
+</tr>
+<tr>
+<td><strong>5. Language model</strong></td>
+<td>Score any verb with a <strong>contextual classifier</strong>: RoBERTa-base + logistic regression, trained on <strong>our annotations + Park's</strong>. Compare layers (last vs. average of last 4), treating the layer as a hyperparameter. <em>Note: the classifier alone does not fix passive voice; step 4 does.</em></td>
+<td>Coverage and context</td>
+</tr>
+<tr>
+<td><strong>6. Validation</strong></td>
+<td>Hold out hand-labelled GrokiWiki sentences and report macro-F1 per dimension <strong>before</strong> scoring the whole corpus. Check that accuracy is similar for women and men, and for human vs. LLM text.</td>
+<td>Genre mismatch (news → encyclopedia); unequal errors creating fake bias</td>
+</tr>
+<tr>
+<td><strong>7. Analysis</strong></td>
+<td>Aggregate scores per politician, <strong>by gender and by text origin</strong>. Compare the <strong>gender gap</strong> (women − men) in human-written vs. LLM-generated sentences, and use the paired design (same politician on both platforms) to control for who the person is. Run power, agency and sentiment side by side and look for agreement.</td>
+<td>Answers both research questions + triangulation</td>
+</tr>
+<tr>
+<td><strong>8. Interpretation</strong></td>
+<td>Use articles with large gaps as <strong>flags for close reading</strong>, not as verdicts.</td>
+<td>Over-trusting a modest classifier</td>
+</tr>
+</tbody>
+</table></div>
+
+  <h2 id="bottom">Bottom line</h2>
+  <div class="prose"><p><strong>How the methods shape the findings, and how far the papers can be compared.</strong> Park et al. score <em>individual people</em> in context, but only when the person is the grammatical subject, and with a classifier trained on news. Their results therefore describe what people are said to <em>do</em>, with modest accuracy. Mendelsohn et al. score <em>group labels</em> with fixed, out-of-context lexicons across 30 years of one newspaper. Their results describe the general climate around a word, not individual portrayals. The two papers use different units, corpora, lexicons and languages, so they <strong>complement each other rather than compare directly</strong>. We can borrow Park's design and Mendelsohn's measures, but not their numbers.</p>
+<h3>How can we adapt the method and/or the verb lists for this text genre?</h3>
+<ul>
+<li>Replace the fixed verb lists with a <strong>contextual classifier</strong> trained on GrokiWiki sentences (paper comparison, <em>How to adapt</em>; step-by-step table, steps 1–4).</li>
+<li>Start from a <strong>coverage check</strong> of the Rashkin and Sap lexicons, and send frequent uncovered verbs to annotation first (paper comparison, <em>Adapting the verb list</em>).</li>
+<li>Ask <strong>entity-centred</strong> questions so that passive sentences count (step-by-step table, step 3).</li>
+<li><strong>Flag LLM-generated sentences</strong> and add each politician's <strong>gender</strong>, so gender gaps can be compared between human-written and LLM-generated text (step-by-step table, steps 2–3 and 7).</li>
+</ul>
+<h3>How could we use connotation frames and LLMs for this study?</h3>
+<ul>
+<li><strong>LLM as an extra annotator.</strong> Give an LLM the same entity-centred questions as the human annotators. Measure its agreement with them, and only use its labels (for example, to enlarge the training set) where agreement is high.</li>
+<li><strong>LLM as a baseline.</strong> Compare zero-shot LLM judgments with the RoBERTa classifier on the held-out set.</li>
+<li><strong>Caution.</strong> Grokipedia articles are themselves generated by an LLM (Grok), so letting an LLM judge them could be circular. <strong>Human labels stay the gold standard.</strong></li>
+</ul></div>
+
+  <h2 id="resources">Resources</h2>
+  <div class="prose"><ul>
+<li>Riveter package (connotation frames with spaCy coreference): <a href="https://github.com/maartensap/riveter-nlp">https://github.com/maartensap/riveter-nlp</a></li>
+<li>Rashkin et al. (2016), <em>Connotation Frames: A Data-Driven Investigation</em> (perspective lexicon): <a href="https://aclanthology.org/P16-1030/">https://aclanthology.org/P16-1030/</a></li>
+<li>Sap et al. (2017), <em>Connotation Frames of Power and Agency in Modern Films</em> (power &amp; agency lexicon): <a href="https://aclanthology.org/D17-1247/">https://aclanthology.org/D17-1247/</a></li>
+<li>Field, Bhat &amp; Tsvetkov (2019), <em>Contextual Affective Analysis: A Case Study of People Portrayals in Online #MeToo Stories</em> (ICWSM): the person-level aggregation Park et al. follow</li>
+<li>NRC VAD Lexicon (valence, arousal, dominance): <a href="https://saifmohammad.com/WebPages/nrc-vad.html">https://saifmohammad.com/WebPages/nrc-vad.html</a></li>
+</ul></div>
+
+  <h2 id="run">Run with your own data</h2>
+  <ol class="plain">
     <li>Put your file <code>grokiwiki_pairs.csv</code> (columns <code>politician</code>, <code>wikipedia_text</code>, <code>grokipedia_text</code>) in the <code>data</code> folder.</li>
     <li>Run the notebooks in order. Each one saves a file that the next one reads.</li>
     <li>In Colab, keep files between notebooks by using a Google Drive folder (see the README).</li>
@@ -69,7 +247,7 @@
 <script type="module">
   // ▼ Edit these to match your GitHub repository
   const GITHUB_USER = "emijlop";
-  const REPO = "grokiwiki_temp";
+  const REPO = "grikiwi_temp";
   const BRANCH = "main";
 
   const NOTEBOOKS = [
@@ -130,12 +308,12 @@
     end
     S1 --> S2 --> S3 --> S4 --> S5 --> S6
     S5 -.->|not good enough| S4
-    classDef n1 fill:#e8f0fe,stroke:#3b6fd8,color:#1d1d1f
-    classDef n2 fill:#fdeee6,stroke:#d2693a,color:#1d1d1f
-    classDef n3 fill:#e7f6ec,stroke:#2f8f57,color:#1d1d1f
-    classDef n4 fill:#f3ecfb,stroke:#7a4fc2,color:#1d1d1f
-    classDef n5 fill:#fff6d9,stroke:#b38800,color:#1d1d1f
-    classDef n6 fill:#e6f5f7,stroke:#1f8a99,color:#1d1d1f
+    classDef n1 fill:#fdf2f1,stroke:#7f1d1d,color:#2b1111
+    classDef n2 fill:#fdeceb,stroke:#991b1b,color:#2b1111
+    classDef n3 fill:#fce4e2,stroke:#b91c1c,color:#2b1111
+    classDef n4 fill:#fdebee,stroke:#be123c,color:#2b1111
+    classDef n5 fill:#fff1f0,stroke:#dc2626,color:#2b1111
+    classDef n6 fill:#fef4f3,stroke:#e45a5a,color:#2b1111
 `;
   for (const [node, n] of Object.entries(MAP)) {
     graph += `    class ${node} n${n}\n`;
@@ -145,7 +323,7 @@
 
   const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
   mermaid.initialize({ startOnLoad: false, securityLevel: "loose", theme: "base",
-                       themeVariables: { fontFamily: "system-ui, sans-serif", fontSize: "14px" } });
+                       themeVariables: { fontFamily: "system-ui, sans-serif", fontSize: "15px", lineColor: "#9b2c2c", clusterBkg: "#ffffff", clusterBorder: "#f1c9c5", edgeLabelBackground: "#ffffff", primaryTextColor: "#2b1111" } });
   await mermaid.run({ nodes: [document.getElementById("flow")] });
 </script>
 </body>
